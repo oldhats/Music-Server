@@ -1,0 +1,70 @@
+import { readdir } from "node:fs/promises";
+import path from "node:path";
+import { parseFile } from "music-metadata";
+import db from "./db.js";
+
+const AUDIO_EXTENSIONS = new Set([
+  ".mp3",
+  ".flac",
+  ".m4a",
+  ".ogg",
+  ".opus",
+  ".wav",
+]);
+
+const root = process.argv[2];
+if (!root) {
+  console.error('Usage: npm run scan -- "<path to your music folder"');
+  process.exit(1);
+}
+
+// 1. Find every audio file under the folder, however deep
+const files = (await readdir(root, { recursive: true }))
+  .filter((name) => AUDIO_EXTENSIONS.has(path.extname(name).toLowerCase()))
+  .map((name) => path.resolve(root, name));
+
+console.log(`Found ${files.length} audio files. Reading tags...`);
+
+// 2. Prepare the SQL once, run it many times
+const saveAlbum = db.prepare(`
+    INSERT INTO albums (title, artist, year) VALUES (?, ?, ?)
+    ON CONFLICT (title, artist) DO UPDATE SET year = coalesce(excluded.year, year)
+    RETURNING id
+    `);
+
+const saveTrack = db.prepare(`
+    INSERT INTO tracks (path, title, artist, album_id, track_no, duration)
+    VALUES (?, ?, ?, ?, ?, ?)
+    ON CONFLICT (path) DO UPDATE SET
+        title = excluded.title, artist = excluded.artist, album_id = excluded.album_id,
+        track_no = excluded.track_no , duration = excluded.duration
+    `);
+
+// 3. Read each file's tags and save them. One transaction = one disk write at the end
+let saved = 0;
+db.exec(`BEGIN`);
+for (const file of files) {
+  try {
+    const { common, format } = await parseFile(file, { skipCovers: true });
+    const albumArtist = common.albumArtist ?? common.artist ?? `Unknown Artist`;
+    const album = saveAlbum.get(
+      common.album ?? `Unkown Album`,
+      albumArtist,
+      common.year ?? null,
+    );
+    saveTrack.run(
+      file,
+      common.title ?? path.parse(file).name, // to title tag? use the file name
+      common.artist ?? albumArtist,
+      album.id,
+      common.trackNumber ?? null,
+      format.duration ?? null,
+    );
+    saved++;
+  } catch (err) {
+    console.warn(`Skipped ${file}: ${err.message}`);
+  }
+}
+db.exec(`COMMIT`);
+
+console.log(`Saved ${saved} of ${files.length} tracks.`);
