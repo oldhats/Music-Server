@@ -27,17 +27,18 @@ console.log(`Found ${files.length} audio files. Reading tags...`);
 
 // 2. Prepare the SQL once, run it many times
 const saveAlbum = db.prepare(`
-    INSERT INTO albums (title, artist, genre, year) VALUES (?, ?, ?)
+    INSERT INTO albums (title, artist, year) VALUES (?, ?, ?)
     ON CONFLICT (title, artist) DO UPDATE SET year = coalesce(excluded.year, year)
     RETURNING id
     `);
 
 const saveTrack = db.prepare(`
     INSERT INTO tracks (path, title, artist, album_id, track_no, duration, genre)
-    VALUES (?, ?, ?, ?, ?, ?)
+    VALUES (?, ?, ?, ?, ?, ?, ?)
     ON CONFLICT (path) DO UPDATE SET
         title = excluded.title, artist = excluded.artist, album_id = excluded.album_id,
-        track_no = excluded.track_no , duration = excluded.duration
+        track_no = excluded.track_no , duration = excluded.duration,
+        genre = excluded.genre
     `);
 
 const filesOnDisk = new Set(files);
@@ -69,11 +70,12 @@ for (const file of files) {
     );
     saveTrack.run(
       file,
-      common.title ?? path.parse(file).name, // to title tag? use the file name
+      common.title ?? path.parse(file).name, // no title tag? use the file name
       common.artist ?? albumArtist,
       album.id,
       common.trackNumber ?? null,
       format.duration ?? null,
+      common.genres?.[0] ?? `Unknown Genre`,
     );
     saved++;
   } catch (err) {
