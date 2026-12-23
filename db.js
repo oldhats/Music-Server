@@ -20,10 +20,20 @@ db.exec(`
     artist  TEXT NOT NULL,
     album_id    INTEGER NOT NULL REFERENCES albums(id),
     track_no    INTEGER,
-    duration    REAL
+    duration    REAL,
+    genre   TEXT NOT NULL
     );
 
     CREATE INDEX IF NOT EXISTS tracks_by_album ON tracks(album_id);
     `);
+
+// every album, with its tracks' genres joined into one string
+export const listAlbums = db.prepare(`
+  SELECT albums.id, albums.title, albums.artist, albums.year,
+         group_concat(DISTINCT tracks.genre) AS genre
+  FROM albums JOIN tracks ON tracks.album_id = albums.id
+  GROUP BY albums.id
+  ORDER BY albums.artist, albums.title
+`);
 
 export default db;
