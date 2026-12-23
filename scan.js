@@ -1,4 +1,4 @@
-import { readdir } from "node:fs/promises";
+import { readdir, stat } from "node:fs/promises";
 import path from "node:path";
 import { parseFile } from "music-metadata";
 import db from "./db.js";
@@ -33,12 +33,13 @@ const saveAlbum = db.prepare(`
     `);
 
 const saveTrack = db.prepare(`
-    INSERT INTO tracks (path, title, artist, album_id, track_no, duration, genre)
-    VALUES (?, ?, ?, ?, ?, ?, ?)
+    INSERT INTO tracks (path, title, artist, album_id, track_no, duration, genre, mtime)
+    VALUES (?, ?, ?, ?, ?, ?, ?, ?)
     ON CONFLICT (path) DO UPDATE SET
         title = excluded.title, artist = excluded.artist, album_id = excluded.album_id,
         track_no = excluded.track_no , duration = excluded.duration,
-        genre = excluded.genre
+        genre = excluded.genre,
+        mtime = excluded.mtime
     `);
 
 const filesOnDisk = new Set(files);
@@ -46,10 +47,12 @@ const filesOnDisk = new Set(files);
 const filePaths = db
   .prepare(
     `
-      SELECT path FROM tracks
+      SELECT path, mtime FROM tracks
       `,
   )
   .all();
+
+const timeChanged = new Map(filePaths.map((r) => [r.path, r.mtime]));
 
 const deleteTrack = db.prepare(
   `DELETE FROM tracks WHERE path = ? 
@@ -58,9 +61,16 @@ const deleteTrack = db.prepare(
 
 // 3. Read each file's tags and save them. One transaction = one disk write at the end
 let saved = 0;
+let skipped = 0;
 db.exec(`BEGIN`);
 for (const file of files) {
   try {
+    // Unchanged since last scan? Skip reading its tags
+    const info = await stat(file);
+    if (info.mtimeMs === timeChanged.get(file)) {
+      skipped++;
+      continue;
+    }
     const { common, format } = await parseFile(file, { skipCovers: true });
     const albumArtist = common.albumArtist ?? common.artist ?? `Unknown Artist`;
     const album = saveAlbum.get(
@@ -76,6 +86,7 @@ for (const file of files) {
       common.trackNumber ?? null,
       format.duration ?? null,
       common.genres?.[0] ?? `Unknown Genre`,
+      info.mtimeMs,
     );
     saved++;
   } catch (err) {
@@ -96,4 +107,6 @@ db.exec(`
 
 db.exec(`COMMIT`);
 
-console.log(`Saved ${saved} of ${files.length} tracks.`);
+console.log(
+  `Saved ${saved}, skipped ${skipped} unchanged, of ${files.length} tracks.`,
+);

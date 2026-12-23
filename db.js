@@ -21,7 +21,8 @@ db.exec(`
     album_id    INTEGER NOT NULL REFERENCES albums(id),
     track_no    INTEGER,
     duration    REAL,
-    genre   TEXT NOT NULL
+    genre   TEXT NOT NULL,
+    mtime   REAL
     );
 
     CREATE INDEX IF NOT EXISTS tracks_by_album ON tracks(album_id);
