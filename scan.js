@@ -27,18 +27,33 @@ console.log(`Found ${files.length} audio files. Reading tags...`);
 
 // 2. Prepare the SQL once, run it many times
 const saveAlbum = db.prepare(`
-    INSERT INTO albums (title, artist, year) VALUES (?, ?, ?)
+    INSERT INTO albums (title, artist, genre, year) VALUES (?, ?, ?)
     ON CONFLICT (title, artist) DO UPDATE SET year = coalesce(excluded.year, year)
     RETURNING id
     `);
 
 const saveTrack = db.prepare(`
-    INSERT INTO tracks (path, title, artist, album_id, track_no, duration)
+    INSERT INTO tracks (path, title, artist, album_id, track_no, duration, genre)
     VALUES (?, ?, ?, ?, ?, ?)
     ON CONFLICT (path) DO UPDATE SET
         title = excluded.title, artist = excluded.artist, album_id = excluded.album_id,
         track_no = excluded.track_no , duration = excluded.duration
     `);
+
+const filesOnDisk = new Set(files);
+
+const filePaths = db
+  .prepare(
+    `
+      SELECT path FROM tracks
+      `,
+  )
+  .all();
+
+const deleteTrack = db.prepare(
+  `DELETE FROM tracks WHERE path = ? 
+  `,
+);
 
 // 3. Read each file's tags and save them. One transaction = one disk write at the end
 let saved = 0;
@@ -65,6 +80,18 @@ for (const file of files) {
     console.warn(`Skipped ${file}: ${err.message}`);
   }
 }
+
+// Removes files from the DB if they have been deleted
+for (const row of filePaths) {
+  if (!filesOnDisk.has(row.path)) {
+    deleteTrack.run(row.path);
+  }
+}
+
+db.exec(`
+  DELETE FROM albums WHERE id NOT IN (SELECT album_id FROM tracks)
+  `);
+
 db.exec(`COMMIT`);
 
 console.log(`Saved ${saved} of ${files.length} tracks.`);
