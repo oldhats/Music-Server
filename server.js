@@ -6,16 +6,33 @@ app.use(express.static(`public`)); // serves index.html, app.js, style.css
 
 // --- Library API -----------------------------------------------------------
 
-app.get(`/api/albums`, (req, res) => {
+app.get("/api/albums", (req, res) => {
+  // which page you're on (minimum 1)
+  const page = Math.max(1, parseInt(req.query.page, 10) || 1);
+  // how many albums to show (default 5, minimum 1, maximum 50)
+  const limit = Math.min(50, Math.max(1, parseInt(req.query.limit, 10) || 5));
+  // how many albums to skip
+  const offset = (page - 1) * limit;
+
   const albums = db
     .prepare(
       `
-        SELECT id, title, artist, year FROM albums ORDER BY  artist, year, title, id
-        LIMIT 50 OFFSET 0
+        SELECT id, title, artist, year FROM albums
+        ORDER BY artist, year, title, id
+        LIMIT ? OFFSET ?
         `,
     )
-    .all();
-  res.json(albums);
+    .all(limit, offset);
+
+  const { total } = db.prepare("SELECT COUNT(*) AS total FROM albums").get();
+
+  res.json({
+    albums,
+    page,
+    limit,
+    total,
+    totalPages: Math.ceil(total / limit),
+  });
 });
 
 app.get("/api/albums/:id", (req, res) => {
