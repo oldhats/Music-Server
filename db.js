@@ -1,7 +1,7 @@
 import { DatabaseSync } from "node:sqlite";
 
 // One file on disk holds the whole library. It's created on first run.
-const db = new DatabaseSync("library.db");
+const db = new DatabaseSync(process.env.DB_PATH ?? "library.db");
 
 db.exec(`
     PRAGMA foreign_keys = ON;

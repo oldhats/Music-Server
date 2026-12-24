@@ -81,7 +81,7 @@ app.get("/api/search", (req, res) => {
   res.json(tracks);
 });
 
-const PORT = 3000;
+const PORT = process.env.PORT ?? 3000;
 app.listen(PORT, () =>
   console.log(`Music server running at http://localhost:${PORT}`),
 );
