@@ -5,8 +5,8 @@
   "type": "module",
   "scripts": {
     "scan": "node scan.js",
-    "start": "node server.js",
-    "dev": "node --watch server.js",
+    "start": "cross-env NODE_ENV=production node server.js",
+    "dev": "cross-env NODE_ENV=development node --watch server.js",
     "test": "node --test"
   },
   "dependencies": {
