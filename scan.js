@@ -98,7 +98,7 @@ for (const file of files) {
 const folder = path.join(path.resolve(root), path.sep); // "C:\Music\Jazz\"
 
 for (const row of filePaths) {
-  if (row.path.startsWith(folder) && !filesOnDisk.has(row.path)) {
+  if (row.path.startsWith(folder) && !filesInThisScan.has(row.path)) {
     deleteTrack.run(row.path);
   }
 }
