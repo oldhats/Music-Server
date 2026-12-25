@@ -68,3 +68,70 @@ test("unkown album returns 404", async () => {
   const res = await fetch(`${BASE}/api/albums/999999`);
   assert.equal(res.status, 404);
 });
+
+test("search finds tracks by title", async () => {
+  const {
+    albums: [album],
+  } = await (await fetch(`${BASE}/api/albums`)).json();
+  const { tracks } = await (
+    await fetch(`${BASE}/api/albums/${album.id}`)
+  ).json();
+  const q = tracks[0].title;
+
+  const res = await fetch(`${BASE}/api/search?q=${encodeURIComponent(q)}`);
+  assert.equal(res.status, 200);
+  const results = await res.json();
+  assert.ok(results.some((t) => t.id === tracks[0].id));
+  for (const t of results) assert.equal("path" in t, false);
+});
+
+test("serach with no matches returns an empty list", async () => {
+  const res = await fetch(`${BASE}/api/search?q=zzzznotasong`);
+  assert.equal(res.status, 200);
+  assert.deepEqual(await res.json(), []);
+});
+
+test("search without a query returns 400", async () => {
+  for (const url of ["/api/search", "/api/search?q="]) {
+    const res = await fetch(BASE + url);
+    assert.equal(res.status, 400);
+  }
+});
+
+// Helper: first track of the first album
+async function firstTrack() {
+  const {
+    albums: [album],
+  } = await (await fetch(`${BASE}/api/albums`)).json();
+  const { tracks } = await (
+    await fetch(`${BASE}/api/albums/${album.id}`)
+  ).json();
+  return tracks[0];
+}
+
+test("streams the whole file when there is no Range header", async () => {
+  const track = await firstTrack();
+  const res = await fetch(`${BASE}/api/tracks/${track.id}/stream`);
+  assert.equal(res.status, 200);
+  assert.equal(res.headers.get("accept-ranges"), "bytes");
+  const body = await res.arrayBuffer();
+  assert.equal(body.byteLength, Number(res.headers.get("content-length")));
+});
+
+test("streams exactly the requested byte range", async () => {
+  const track = await firstTrack();
+  const res = await fetch(`${BASE}/api/tracks/${track.id}/stream`, {
+    headers: { Range: "bytes=0-99" },
+  });
+  assert.equal(res.status, 206);
+  assert.match(res.headers.get("content-range"), /^bytes 0-99\/\d+$/);
+  assert.equal((await res.arrayBuffer()).byteLength, 100);
+});
+
+test("a range past the end of the file returns 416", async () => {
+  const track = await firstTrack();
+  const res = await fetch(`${BASE}/api/tracks/${track.id}/stream`, {
+    headers: { Range: "bytes=999999999-" },
+  });
+  assert.equal(res.status, 416);
+});
