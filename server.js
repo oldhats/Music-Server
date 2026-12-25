@@ -1,5 +1,7 @@
 import express from "express";
 import db from "./db.js";
+import fs from "node:fs";
+import path from "node:path";
 
 const app = express();
 app.use(express.static(`public`)); // serves index.html, app.js, style.css
@@ -79,6 +81,38 @@ app.get("/api/search", (req, res) => {
     )
     .all(term, term);
   res.json(tracks);
+});
+
+// --- Streaming -------------------------------------------------------------
+app.get("/api/tracks/:id/stream", (req, res) => {
+  const track = db
+    .prepare(`SELECT path FROM tracks WHERE id = ?`)
+    .get(req.params.id);
+  if (!track) return res.sendStatus(404);
+
+  const size = fs.statSync(track.path).size;
+  res.type(path.extname(track.path)); // .mp3 -> audio/mpeg, .flac -> audio/x-flac ...
+  res.set("Accept-Ranges", "bytes"); // tells the browser "you may ask for pieces"
+
+  const ranges = req.range(size); // parses "Range: bytes-START-END"
+
+  if (ranges === -1) {
+    // Asked for bytes past the end of the file.
+    return res.status(416).set("Content-Range", `bytes */${size}`).end();
+  }
+
+  if (!ranges || ranges === -2) {
+    // No (valid) Range header: send the whole file.
+    res.set("Content-Length", size);
+    return fs.createReadStream(track.path).pipe(res);
+  }
+
+  const { start, end } = ranges[0];
+  res.status(206).set({
+    "Content-Range": `bytes ${start}-${end}/${size}`,
+    "Content-Length": end - start + 1,
+  });
+  fs.createReadStream(track.path, { start, end }).pipe(res);
 });
 
 const PORT = process.env.PORT ?? 3000;

@@ -42,7 +42,7 @@ const saveTrack = db.prepare(`
         mtime = excluded.mtime
     `);
 
-const filesOnDisk = new Set(files);
+const filesInThisScan = new Set(files);
 
 const filePaths = db
   .prepare(
@@ -95,8 +95,10 @@ for (const file of files) {
 }
 
 // Removes files from the DB if they have been deleted
+const folder = path.join(path.resolve(root), path.sep); // "C:\Music\Jazz\"
+
 for (const row of filePaths) {
-  if (!filesOnDisk.has(row.path)) {
+  if (row.path.startsWith(folder) && !filesInThisScan.has(row.path)) {
     deleteTrack.run(row.path);
   }
 }
