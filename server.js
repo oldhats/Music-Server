@@ -1,5 +1,6 @@
 import express from "express";
 import db from "./db.js";
+import { parseFile, selectCover } from "music-metadata";
 
 const app = express();
 app.use(express.static(`public`)); // serves index.html, app.js, style.css
@@ -93,6 +94,22 @@ app.get("/api/tracks/:id/stream", (req, res) => {
   res.sendFile(track.path, { dotfiles: "allow" }, (err) => {
     if (err && !res.headersSent) res.sendStatus(err.status ?? 500);
   });
+});
+
+// --- Album art -------------------------------------------------------------
+
+app.get("/api/albums/:id/cover", async (req, res) => {
+  const track = db
+    .prepare(`SELECT path FROM tracks WHERE album_id = ? LIMIT 1`)
+    .get(req.params.id);
+  if (!track) return res.sendStatus(404);
+
+  const { common } = await parseFile(track.path);
+  const cover = selectCover(common.picture); // prefers the "front cover" picture
+  if (!cover) return res.redirect("/no-cover.svg");
+
+  res.set("Cache-Control", "public, max-age=86400"); // browser keeps for a day
+  res.type(cover.format).send(cover.data);
 });
 
 const PORT = process.env.PORT ?? 3000;

@@ -152,3 +152,12 @@ test("a track whose file is gone from disk returns 404", async () => {
     db.close();
   }
 });
+
+test("every album has a cover or the placeholder", async () => {
+  const { albums } = await (await fetch(`${BASE}/api/albums?limit=50`)).json();
+  for (const album of albums) {
+    const res = await fetch(`${BASE}/api/albums/${album.id}/cover`);
+    assert.equal(res.status, 200, `album ${album.id}`);
+    assert.match(res.headers.get("content-type"), /^image\//);
+  }
+});
