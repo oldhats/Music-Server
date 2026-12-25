@@ -1,3 +1,5 @@
+import { shuffle } from "./shuffle.js";
+
 const $ = (selector) => document.querySelector(selector);
 const audio = $("audio");
 
@@ -41,7 +43,7 @@ async function showLibrary() {
     artist.textContent = album.artist;
 
     card.append(img, title, artist);
-    card.onclick = () => showAlbum(album.id);
+    card.onclick = () => (location.hash = `/album/${album.id}`);
     grid.append(card);
   }
 }
@@ -50,6 +52,7 @@ async function showLibrary() {
 
 async function showAlbum(id) {
   const album = await getJSON(`/api/albums/${id}`);
+  if (location.hash !== `#/album/${id}`) return; // user navigated away while loading
   $("#album-title").textContent = album.title;
   $("#album-artist").textContent = [album.artist, album.year]
     .filter(Boolean)
@@ -64,23 +67,40 @@ async function showAlbum(id) {
 
     const button = document.createElement("button");
     button.append(track.title, time); // a plain string becomes a safe text node
+    button.dataset.trackId = track.id;
     button.onclick = () => playFrom(album.tracks, index);
 
     const item = document.createElement("li");
     item.append(button);
     list.append(item);
   });
+  highlightCurrent();
+  $("#shuffle").onclick = () => playFrom(shuffle(album.tracks), 0);
 
   $("#library").hidden = true;
   $("#album").hidden = false;
 }
 
-$("#back").onclick = () => {
+$("#back").onclick = () => (location.hash = "");
+
+// The URL hash decides the view, so the browser's back/forward buttons work too.
+function route() {
+  const id = location.hash.match(/^#\/album\/(.+)$/)?.[1];
+  if (id) return showAlbum(id);
   $("#album").hidden = true;
   $("#library").hidden = false;
-};
+}
+window.onhashchange = route;
 
 // --- Player ---
+
+// Mark the playing track's row; style.css does the highlighting.
+function highlightCurrent() {
+  const id = String(queue[current]?.id);
+  for (const button of document.querySelectorAll("#tracks button")) {
+    button.ariaCurrent = button.dataset.trackId === id ? "true" : null;
+  }
+}
 
 function playFrom(tracks, index) {
   queue = tracks;
@@ -94,6 +114,7 @@ function play(index) {
   audio.src = `/api/tracks/${track.id}/stream`;
   audio.play();
   $("#now-playing").textContent = `${track.title} · ${track.artist}`;
+  highlightCurrent();
 }
 
 audio.onended = () => play(current + 1); // auto-advance
@@ -101,3 +122,4 @@ $("#prev").onclick = () => play(current - 1);
 $("#next").onclick = () => play(current + 1);
 
 showLibrary();
+route();
