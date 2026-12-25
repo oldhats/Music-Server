@@ -135,3 +135,20 @@ test("a range past the end of the file returns 416", async () => {
   });
   assert.equal(res.status, 416);
 });
+
+test("a track whose file is gone from disk returns 404", async () => {
+  const track = await firstTrack();
+  const db = new DatabaseSync(env.DB_PATH);
+  const { path: realPath } = db
+    .prepare("SELECT path FROM tracks WHERE id = ?")
+    .get(track.id);
+  const setPath = db.prepare("UPDATE tracks SET path = ? WHERE id = ?");
+  try {
+    setPath.run(path.join(dataDir, "gone.mp3"), track.id);
+    const res = await fetch(`${BASE}/api/tracks/${track.id}/stream`);
+    assert.equal(res.status, 404);
+  } finally {
+    setPath.run(realPath, track.id); // leave the library as other tests expect it
+    db.close();
+  }
+});
