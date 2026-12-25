@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>My Music</title>
+    <link rel="stylesheet" href="style.css" />
+  </head>
+  <body>
+    <main>
+      <section id="library">
+        <h1>Albums</h1>
+        <div id="albums"></div>
+      </section>
+
+      <section id="album" hidden>
+        <button id="back">&larr; All albums</button>
+        <h1 id="album-title"></h1>
+        <p id="album-artist"></p>
+        <ol id="tracks"></ol>
+      </section>
+    </main>
+
+    <footer id="player">
+      <button id="prev" aria-label="Previous track">&#9198;</button>
+      <button id="next" aria-label="Next track">&#9197;</button>
+      <span id="now-playing">Nothing playing</span>
+      <audio controls></audio>
+    </footer>
+
+    <script type="module" src="app.js"></script>
+  </body>
+</html>
