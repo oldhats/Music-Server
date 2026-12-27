@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512" role="img" aria-label="No album cover">
+  <rect width="512" height="512" fill="#252525"/>
+  <circle cx="256" cy="256" r="112" fill="none" stroke="#a0a0a0" stroke-width="24"/>
+  <circle cx="256" cy="256" r="24" fill="#a0a0a0"/>
+</svg>

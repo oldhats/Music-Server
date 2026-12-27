@@ -3,3 +3,4 @@ library.db
 .env
 covers/
 test-results/
+client/dist/
