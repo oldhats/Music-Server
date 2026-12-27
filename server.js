@@ -76,6 +76,7 @@ app.get("/api/search", (req, res) => {
     .prepare(
       `
     SELECT id, title, artist, album_id, duration FROM tracks WHERE title LIKE ? OR artist LIKE ? ORDER BY artist, title
+    LIMIT 50
     `,
     )
     .all(term, term);

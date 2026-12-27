@@ -19,6 +19,26 @@ function formatTime(seconds) {
   return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
 }
 
+// Fill a list with playable rows. Clicking one plays from there through the rest.
+function renderTracks(list, tracks, label) {
+  list.replaceChildren();
+  tracks.forEach((track, index) => {
+    const time = document.createElement("span");
+    time.className = "time";
+    time.textContent = formatTime(track.duration);
+
+    const button = document.createElement("button");
+    button.append(label(track), time); // a plain string becomes a safe text node
+    button.dataset.trackId = track.id;
+    button.onclick = () => playFrom(tracks, index);
+
+    const item = document.createElement("li");
+    item.append(button);
+    list.append(item);
+  });
+  highlightCurrent();
+}
+
 // --- Library view ---
 
 async function showLibrary() {
@@ -48,6 +68,18 @@ async function showLibrary() {
   }
 }
 
+// --- Search ---
+
+$("#search").oninput = async () => {
+  const q = $("#search").value.trim();
+  const tracks = q ? await getJSON(`/api/search?q=${encodeURIComponent(q)}`) : [];
+  if (q !== $("#search").value.trim()) return; // a newer keystroke replaced this search
+
+  renderTracks($("#results"), tracks, (t) => `${t.title} · ${t.artist}`);
+  $("#no-results").textContent = q && !tracks.length ? "No matches" : "";
+  $("#browse").hidden = q !== "";
+};
+
 // --- Album view ---
 
 async function showAlbum(id) {
@@ -58,23 +90,7 @@ async function showAlbum(id) {
     .filter(Boolean)
     .join(" · ");
 
-  const list = $("#tracks");
-  list.replaceChildren();
-  album.tracks.forEach((track, index) => {
-    const time = document.createElement("span");
-    time.className = "time";
-    time.textContent = formatTime(track.duration);
-
-    const button = document.createElement("button");
-    button.append(track.title, time); // a plain string becomes a safe text node
-    button.dataset.trackId = track.id;
-    button.onclick = () => playFrom(album.tracks, index);
-
-    const item = document.createElement("li");
-    item.append(button);
-    list.append(item);
-  });
-  highlightCurrent();
+  renderTracks($("#tracks"), album.tracks, (t) => t.title);
   $("#shuffle").onclick = () => playFrom(shuffle(album.tracks), 0);
 
   $("#library").hidden = true;
@@ -97,7 +113,7 @@ window.onhashchange = route;
 // Mark the playing track's row; style.css does the highlighting.
 function highlightCurrent() {
   const id = String(queue[current]?.id);
-  for (const button of document.querySelectorAll("#tracks button")) {
+  for (const button of document.querySelectorAll(".tracks button")) {
     button.ariaCurrent = button.dataset.trackId === id ? "true" : null;
   }
 }
