@@ -2,16 +2,25 @@ import { test, before, after } from "node:test";
 import assert from "node:assert/strict";
 import { spawn, execFileSync } from "node:child_process";
 import { once } from "node:events";
-import { mkdtempSync, rmSync } from "node:fs";
+import {
+  existsSync,
+  mkdtempSync,
+  readdirSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { DatabaseSync } from "node:sqlite";
+import { parseFile, selectCover } from "music-metadata";
 
 // Each test run gets its own empty folder for the DB
 const dataDir = mkdtempSync(path.join(tmpdir(), "music-test-"));
 const env = {
   ...process.env,
   DB_PATH: path.join(dataDir, "library.db"),
+  COVERS_DIR: path.join(dataDir, "covers"),
   PORT: "3999",
 };
 const BASE = "http://localhost:3999";
@@ -159,5 +168,117 @@ test("every album has a cover or the placeholder", async () => {
     const res = await fetch(`${BASE}/api/albums/${album.id}/cover`);
     assert.equal(res.status, 200, `album ${album.id}`);
     assert.match(res.headers.get("content-type"), /^image\//);
+  }
+});
+
+// --- Cover cache -----------------------------------------------------------
+
+const getCover = (id) => fetch(`${BASE}/api/albums/${id}/cover`);
+const cachedCovers = () =>
+  existsSync(env.COVERS_DIR) ? readdirSync(env.COVERS_DIR).sort() : [];
+const clearCovers = () =>
+  rmSync(env.COVERS_DIR, { recursive: true, force: true });
+
+// Every demo album, with the art embedded in its track (undefined if none)
+async function albumsWithArt() {
+  const db = new DatabaseSync(env.DB_PATH);
+  const rows = db.prepare("SELECT album_id AS id, path FROM tracks").all();
+  db.close();
+  for (const row of rows)
+    row.art = selectCover((await parseFile(row.path)).common.picture);
+  return rows;
+}
+
+test("extracted covers are saved as covers/<album id>.<ext>", async () => {
+  clearCovers();
+  const albums = (await albumsWithArt()).filter((a) => a.art);
+  assert.ok(albums.length > 0, "demo-music should contain cover art");
+
+  const expected = [];
+  for (const { id, art } of albums) {
+    const res = await getCover(id);
+    assert.equal(res.status, 200);
+    assert.deepEqual(Buffer.from(await res.arrayBuffer()), Buffer.from(art.data));
+
+    const name = `${id}.${art.format === "image/png" ? "png" : "jpg"}`;
+    expected.push(name);
+    assert.deepEqual(
+      readFileSync(path.join(env.COVERS_DIR, name)),
+      Buffer.from(art.data),
+    );
+  }
+  // exactly one file per album, nothing half-written left behind
+  assert.deepEqual(cachedCovers(), expected.sort());
+});
+
+test("the next request is served from the covers folder", async () => {
+  clearCovers();
+  for (const { id, art } of (await albumsWithArt()).filter((a) => a.art)) {
+    await (await getCover(id)).arrayBuffer();
+    const name = cachedCovers().find((f) => f.startsWith(`${id}.`));
+    assert.ok(name, `album ${id} should be cached`);
+    // Swap the cached file: only a response read from it can contain this
+    writeFileSync(path.join(env.COVERS_DIR, name), "from the cache");
+
+    const res = await getCover(id);
+    assert.equal(res.status, 200);
+    assert.equal(await res.text(), "from the cache");
+    assert.equal(res.headers.get("content-type"), art.format);
+    assert.equal(res.headers.get("cache-control"), "public, max-age=86400");
+  }
+});
+
+test("the cache is keyed by the real album id, not the raw URL", async () => {
+  clearCovers();
+  const { id } = (await albumsWithArt()).find((a) => a.art);
+  await (await getCover(`0${id}`)).arrayBuffer(); // SQLite treats "01" as 1
+  assert.equal(cachedCovers().length, 1);
+  assert.equal(path.parse(cachedCovers()[0]).name, String(id));
+});
+
+test("albums without art get the placeholder and cache nothing", async () => {
+  clearCovers();
+  const { id } = (await albumsWithArt()).find((a) => !a.art);
+  const res = await getCover(id);
+  assert.equal(new URL(res.url).pathname, "/no-cover.svg");
+  assert.deepEqual(cachedCovers(), []);
+});
+
+test("a leftover cover for an album that is gone still returns 404", async () => {
+  const { id } = (await albumsWithArt()).find((a) => a.art);
+  await (await getCover(id)).arrayBuffer(); // makes sure the folder exists
+  writeFileSync(path.join(env.COVERS_DIR, "999999.jpg"), "stale");
+  assert.equal((await getCover(999999)).status, 404);
+});
+
+test("rescanning a changed file drops its album's cached cover only", async () => {
+  clearCovers();
+  const [changed, untouched] = (await albumsWithArt()).filter((a) => a.art);
+  for (const { id } of [changed, untouched])
+    await (await getCover(id)).arrayBuffer();
+  assert.equal(cachedCovers().length, 2);
+
+  // An old mtime in the DB makes the scanner see the file as changed
+  const db = new DatabaseSync(env.DB_PATH);
+  db.prepare("UPDATE tracks SET mtime = 0 WHERE path = ?").run(changed.path);
+  db.close();
+  scan();
+
+  assert.deepEqual(
+    cachedCovers().map((f) => path.parse(f).name),
+    [String(untouched.id)],
+  );
+});
+
+test("covers are still served when the cache cannot be written", async () => {
+  clearCovers();
+  writeFileSync(env.COVERS_DIR, ""); // a file where the folder should be
+  try {
+    const { id, art } = (await albumsWithArt()).find((a) => a.art);
+    const res = await getCover(id);
+    assert.equal(res.status, 200);
+    assert.equal((await res.arrayBuffer()).byteLength, art.data.length);
+  } finally {
+    clearCovers();
   }
 });

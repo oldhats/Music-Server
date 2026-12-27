@@ -2,3 +2,4 @@ node_modules/
 library.db
 .env
 covers/
+test-results/
