@@ -67,20 +67,29 @@ app.get("/api/artists", (req, res) => {
 });
 
 app.get("/api/search", (req, res) => {
-  const q = req.query.q;
-  if (typeof q !== "string" || !q.trim())
+  // FTS5 can't parse a NUL character, and no title contains one
+  const q = String(req.query.q ?? "").replaceAll("\0", " ").trim();
+  if (typeof req.query.q !== "string" || !q)
     return res.status(400).json({ error: "Missing search query" });
 
-  const term = `%${q.trim()}%`;
+  // The index holds 3-character pieces, so shorter searches read every track
+  const useIndex = [...q].length >= 3;
+  const where = useIndex
+    ? "id IN (SELECT rowid FROM tracks_fts WHERE tracks_fts MATCH ?1)"
+    : "title LIKE ?1 ESCAPE '\\' OR artist LIKE ?1 ESCAPE '\\'";
+  // Quoted or escaped, so whatever was typed is plain text and not search syntax
+  const term = useIndex
+    ? `"${q.replaceAll('"', '""')}"`
+    : `%${q.replace(/[\\%_]/g, "\\$&")}%`;
 
   const tracks = db
     .prepare(
       `
-    SELECT id, title, artist, album_id, duration FROM tracks WHERE title LIKE ? OR artist LIKE ? ORDER BY artist, title
+    SELECT id, title, artist, album_id, duration FROM tracks WHERE ${where} ORDER BY artist, title
     LIMIT 50
     `,
     )
-    .all(term, term);
+    .all(term);
   res.json(tracks);
 });
 
