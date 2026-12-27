@@ -2,6 +2,7 @@ import { readdir, stat } from "node:fs/promises";
 import path from "node:path";
 import { parseFile } from "music-metadata";
 import db from "./db.js";
+import { removeCover } from "./covers.js";
 
 const AUDIO_EXTENSIONS = new Set([
   ".mp3",
@@ -78,6 +79,8 @@ for (const file of files) {
       albumArtist,
       common.year ?? null,
     );
+    // The art may have changed, or SQLite may have reused a deleted album's id
+    await removeCover(album.id);
     saveTrack.run(
       file,
       common.title ?? path.parse(file).name, // no title tag? use the file name

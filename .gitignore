@@ -1,4 +1,5 @@
 node_modules/
 library.db
 .env
-cover/
+covers/
+test-results/

@@ -1,5 +1,6 @@
 import express from "express";
 import db from "./db.js";
+import { coversDir, findCover, saveCover } from "./covers.js";
 import { parseFile, selectCover } from "music-metadata";
 
 const app = express();
@@ -76,6 +77,7 @@ app.get("/api/search", (req, res) => {
     .prepare(
       `
     SELECT id, title, artist, album_id, duration FROM tracks WHERE title LIKE ? OR artist LIKE ? ORDER BY artist, title
+    LIMIT 50
     `,
     )
     .all(term, term);
@@ -100,13 +102,25 @@ app.get("/api/tracks/:id/stream", (req, res) => {
 
 app.get("/api/albums/:id/cover", async (req, res) => {
   const track = db
-    .prepare(`SELECT path FROM tracks WHERE album_id = ? LIMIT 1`)
+    .prepare(`SELECT path, album_id FROM tracks WHERE album_id = ? LIMIT 1`)
     .get(req.params.id);
   if (!track) return res.sendStatus(404);
+
+  const cached = findCover(track.album_id);
+  if (cached)
+    return res.sendFile(cached, { root: coversDir, maxAge: "1d" }, (err) => {
+      if (err && !res.headersSent) res.sendStatus(err.status ?? 500);
+    });
 
   const { common } = await parseFile(track.path);
   const cover = selectCover(common.picture); // prefers the "front cover" picture
   if (!cover) return res.redirect("/no-cover.svg");
+
+  try {
+    await saveCover(track.album_id, cover);
+  } catch (err) {
+    console.warn(`Could not cache cover: ${err.message}`); // still serve it
+  }
 
   res.set("Cache-Control", "public, max-age=86400"); // browser keeps for a day
   res.type(cover.format).send(cover.data);
