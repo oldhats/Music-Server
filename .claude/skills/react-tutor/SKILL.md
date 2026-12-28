@@ -77,10 +77,10 @@ Update this section whenever a step is finished.
 - Branch: `react-frontend`
 - Done: step 0; step 1 (`Library` in `client/src/App.jsx`; guessed correctly that using it twice shows it twice)
 - Done: step 2 (`AlbumCard`, `.map()`, `key`, covers)
-- Step 3 so far: `albums` is state in `Library`, starting as `fakeAlbums`, with a temporary Clear button.
-  First guessed that changing a plain variable would update the page; explained that only the setter redraws.
+- Step 3 so far: `albums` state starts as `[]` and a `useEffect` loads the real albums. Fake data is gone.
+  Confused at first about why state starts empty; explained as the order of events (draw, fetch, set, redraw).
   Mix-ups to watch for: `AlbumCard.title` for `album.title`, declaring a prop without passing it,
-  copying an example's values along with its shape (`useState(false)` for a list).
-- Current: step 3, `useEffect`. Load `/api/albums?limit=50` into state, start from `[]`, and remove
-  `fakeAlbums` and the Clear button. Then loading and error messages, and StrictMode's double run.
-- Waiting for: their code, and their guess at what happens if the fetch sits directly in `Library` with no effect.
+  copying an example's values along with its shape, calling the loader where the setter belongs.
+- Current: step 3, loading message. Add `isLoading` state and show "Loading albums..." until the albums arrive.
+  Then errors (`res.ok`, `try`/`catch`), then StrictMode's double run.
+- Waiting for: their code, and their guess at what `isLoading` should start as.

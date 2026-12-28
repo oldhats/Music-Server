@@ -1,18 +1,17 @@
-import { useState } from "react";
-
-// Fake data for now, in the same shape the API sends
-const fakeAlbums = [
-  { id: 1, title: "GINGER", artist: "BROCKHAMPTON" },
-  {
-    id: 2,
-    title: "Impression: Samurai Champloo OST",
-    artist: "Nujabes & Force of Nature",
-  },
-  { id: 3, title: "Test Album", artist: "Test Artist" },
-];
+import { useState, useEffect } from "react";
 
 function Library() {
-  const [albums, setAlbums] = useState(fakeAlbums);
+  const [albums, setAlbums] = useState([]);
+
+  useEffect(() => {
+    async function loadAlbums() {
+      const res = await fetch("/api/albums?limit=50");
+      const data = await res.json();
+      setAlbums(data.albums);
+    }
+    loadAlbums();
+  }, []);
+
   return (
     <section id="library">
       <input
@@ -23,7 +22,6 @@ function Library() {
         autoComplete="off"
       />
       <h1>Albums</h1>
-      <button onClick={() => setAlbums([])}> Clear</button>
       <div id="albums">
         {" "}
         {albums.map((album) => (
