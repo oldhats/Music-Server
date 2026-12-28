@@ -76,8 +76,9 @@ Update this section whenever a step is finished.
 
 - Branch: `react-frontend`
 - Done: step 0; step 1 (`Library` in `client/src/App.jsx`; guessed correctly that using it twice shows it twice)
-- Step 2 so far: `AlbumCard` props, `albums.map(...)` over fake data, and `key={album.id}` all work.
-  They explained well why an id beats a title. Mix-up to watch for: `AlbumCard.title` for `album.title`.
-- Current: step 2, last part. Add the cover `<img>` to `AlbumCard` (`/api/albums/<id>/cover`,
-  empty `alt`, `loading="lazy"`), which means passing `id` as its own prop.
-- Waiting for: their code, and their guess at whether `AlbumCard` can read `key` instead of taking an `id` prop.
+- Done: step 2, except that `key={album.id}` got dropped when `albumId` was added (asked them to put it back).
+  Mix-ups to watch for: `AlbumCard.title` for `album.title`, declaring a prop without passing it.
+- Current: step 3, first part (`useState` only). Rename the fake array to `fakeAlbums`, keep it in state in
+  `Library`, and add a temporary "Clear" button that empties it. Then `useEffect` and the real
+  `/api/albums?limit=50`, then loading and errors. Remove the button and fake data along the way.
+- Waiting for: their code, and their guess at whether changing a plain variable on click would update the page.

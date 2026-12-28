@@ -23,16 +23,22 @@ function Library() {
       <div id="albums">
         {" "}
         {albums.map((album) => (
-          <AlbumCard key={album.id} title={album.title} artist={album.artist} />
+          <AlbumCard
+            key={album.id}
+            albumId={album.id}
+            title={album.title}
+            artist={album.artist}
+          />
         ))}
       </div>
     </section>
   );
 }
 
-function AlbumCard({ title, artist }) {
+function AlbumCard({ albumId, title, artist }) {
   return (
     <button className="album-card">
+      <img src={`/api/albums/${albumId}/cover`} alt="" loading="lazy" />
       <strong>{title}</strong>
       <span>{artist}</span>
     </button>
