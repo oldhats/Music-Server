@@ -76,7 +76,8 @@ Update this section whenever a step is finished.
 
 - Branch: `react-frontend`
 - Done: step 0; step 1 (`Library` in `client/src/App.jsx`; guessed correctly that using it twice shows it twice)
-- Current: step 2, first half (props). In `client/src/App.jsx`, write an `AlbumCard` component that
-  takes `title` and `artist` props, and use it twice with different albums inside
-  `<div id="albums">` under the heading in `Library`. Cover image, lists and `key` come after.
-- Waiting for: their code, and their guess at what shows if `artist` is left off one card.
+- Step 2 so far: `AlbumCard` with `title` and `artist` props works; guessed correctly that a missing prop shows nothing
+- Current: step 2, lists. Replace the two handwritten cards in `Library` with `albums.map(...)`
+  over the fake `albums` array at the top of `App.jsx`. Left out `key` on purpose: they should
+  find the console warning, then we explain it. Cover image comes after.
+- Waiting for: their code, and what the console warning says.

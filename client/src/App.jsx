@@ -1,3 +1,14 @@
+// Fake data for now, in the same shape the API sends
+const albums = [
+  { id: 1, title: "GINGER", artist: "BROCKHAMPTON" },
+  {
+    id: 2,
+    title: "Impression: Samurai Champloo OST",
+    artist: "Nujabes & Force of Nature",
+  },
+  { id: 3, title: "Test Album", artist: "Test Artist" },
+];
+
 function Library() {
   return (
     <section id="library">
@@ -9,7 +20,24 @@ function Library() {
         autoComplete="off"
       />
       <h1>Albums</h1>
+      <div id="albums">
+        {" "}
+        <AlbumCard title="GINGER" artist="BROCKHAMPTON" />{" "}
+        <AlbumCard
+          title="Impression: Samurai Champloo OST"
+          artist="Nujabes & Force of Nature"
+        />
+      </div>
     </section>
+  );
+}
+
+function AlbumCard({ title, artist }) {
+  return (
+    <button className="album-card">
+      <strong>{title}</strong>
+      <span>{artist}</span>
+    </button>
   );
 }
 
