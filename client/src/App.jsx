@@ -1,13 +1,14 @@
-function Hello() {
-  const name = "React";
-  return <h1>Hello, {name}!</h1>;
-}
-
 function Library() {
-  const name = "Albums";
   return (
-    <section id="library" type="search">
-      {" "}
+    <section id="library">
+      <input
+        id="search"
+        type="search"
+        placeholder="Search songs or artists"
+        aria-label="Search songs or artists"
+        autoComplete="off"
+      />
+      <h1>Albums</h1>
     </section>
   );
 }
@@ -15,7 +16,6 @@ function Library() {
 export default function App() {
   return (
     <main>
-      <Hello />
       <Library />
     </main>
   );

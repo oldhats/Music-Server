@@ -40,6 +40,7 @@ Not covered yet: spread (`...`), modules, promises in depth, `useState` or any o
 
 ## Rules
 
+- Read their code from the file they are editing. Don't ask them to paste it.
 - They make all commits. Never commit or push.
 - Plain JavaScript, no TypeScript. No router or state library.
 - `public/` stays as it is until step 7, so the current site keeps working.
@@ -74,8 +75,8 @@ Not covered yet: spread (`...`), modules, promises in depth, `useState` or any o
 Update this section whenever a step is finished.
 
 - Branch: `react-frontend`
-- Done: step 0; step 1 setup (`client/` runs and reaches the API)
-- Current: step 1 task. In `client/src/App.jsx`, replace `Hello` with a `Library` component
-  returning `<section id="library">` that holds the search input and an `Albums` heading,
-  copied from `public/index.html` (`autocomplete` becomes `autoComplete`).
-- Waiting for: their code, and their guess at what happens if `<Library />` is used twice in `App`.
+- Done: step 0; step 1 (`Library` in `client/src/App.jsx`; guessed correctly that using it twice shows it twice)
+- Current: step 2, first half (props). In `client/src/App.jsx`, write an `AlbumCard` component that
+  takes `title` and `artist` props, and use it twice with different albums inside
+  `<div id="albums">` under the heading in `Library`. Cover image, lists and `key` come after.
+- Waiting for: their code, and their guess at what shows if `artist` is left off one card.
