@@ -1,5 +1,7 @@
+import { useState } from "react";
+
 // Fake data for now, in the same shape the API sends
-const albums = [
+const fakeAlbums = [
   { id: 1, title: "GINGER", artist: "BROCKHAMPTON" },
   {
     id: 2,
@@ -10,6 +12,7 @@ const albums = [
 ];
 
 function Library() {
+  const [albums, setAlbums] = useState(fakeAlbums);
   return (
     <section id="library">
       <input
@@ -20,6 +23,7 @@ function Library() {
         autoComplete="off"
       />
       <h1>Albums</h1>
+      <button onClick={() => setAlbums([])}> Clear</button>
       <div id="albums">
         {" "}
         {albums.map((album) => (

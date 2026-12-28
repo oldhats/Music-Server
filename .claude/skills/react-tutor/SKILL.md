@@ -76,9 +76,11 @@ Update this section whenever a step is finished.
 
 - Branch: `react-frontend`
 - Done: step 0; step 1 (`Library` in `client/src/App.jsx`; guessed correctly that using it twice shows it twice)
-- Done: step 2, except that `key={album.id}` got dropped when `albumId` was added (asked them to put it back).
-  Mix-ups to watch for: `AlbumCard.title` for `album.title`, declaring a prop without passing it.
-- Current: step 3, first part (`useState` only). Rename the fake array to `fakeAlbums`, keep it in state in
-  `Library`, and add a temporary "Clear" button that empties it. Then `useEffect` and the real
-  `/api/albums?limit=50`, then loading and errors. Remove the button and fake data along the way.
-- Waiting for: their code, and their guess at whether changing a plain variable on click would update the page.
+- Done: step 2 (`AlbumCard`, `.map()`, `key`, covers)
+- Step 3 so far: `albums` is state in `Library`, starting as `fakeAlbums`, with a temporary Clear button.
+  First guessed that changing a plain variable would update the page; explained that only the setter redraws.
+  Mix-ups to watch for: `AlbumCard.title` for `album.title`, declaring a prop without passing it,
+  copying an example's values along with its shape (`useState(false)` for a list).
+- Current: step 3, `useEffect`. Load `/api/albums?limit=50` into state, start from `[]`, and remove
+  `fakeAlbums` and the Clear button. Then loading and error messages, and StrictMode's double run.
+- Waiting for: their code, and their guess at what happens if the fetch sits directly in `Library` with no effect.
