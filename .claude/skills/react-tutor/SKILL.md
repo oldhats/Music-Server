@@ -76,8 +76,8 @@ Update this section whenever a step is finished.
 
 - Branch: `react-frontend`
 - Done: step 0; step 1 (`Library` in `client/src/App.jsx`; guessed correctly that using it twice shows it twice)
-- Step 2 so far: `AlbumCard` with `title` and `artist` props works; guessed correctly that a missing prop shows nothing
-- Current: step 2, lists. Replace the two handwritten cards in `Library` with `albums.map(...)`
-  over the fake `albums` array at the top of `App.jsx`. Left out `key` on purpose: they should
-  find the console warning, then we explain it. Cover image comes after.
-- Waiting for: their code, and what the console warning says.
+- Step 2 so far: `AlbumCard` props, `albums.map(...)` over fake data, and `key={album.id}` all work.
+  They explained well why an id beats a title. Mix-up to watch for: `AlbumCard.title` for `album.title`.
+- Current: step 2, last part. Add the cover `<img>` to `AlbumCard` (`/api/albums/<id>/cover`,
+  empty `alt`, `loading="lazy"`), which means passing `id` as its own prop.
+- Waiting for: their code, and their guess at whether `AlbumCard` can read `key` instead of taking an `id` prop.

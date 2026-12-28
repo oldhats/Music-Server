@@ -22,11 +22,9 @@ function Library() {
       <h1>Albums</h1>
       <div id="albums">
         {" "}
-        <AlbumCard title="GINGER" artist="BROCKHAMPTON" />{" "}
-        <AlbumCard
-          title="Impression: Samurai Champloo OST"
-          artist="Nujabes & Force of Nature"
-        />
+        {albums.map((album) => (
+          <AlbumCard key={album.id} title={album.title} artist={album.artist} />
+        ))}
       </div>
     </section>
   );
