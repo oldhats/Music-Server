@@ -1,5 +1,11 @@
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
-import type { Album, AlbumDetails, Track } from "../../types.ts";
+import type {
+  Album,
+  AlbumDetails,
+  ArtistDetails,
+  ArtistInfo,
+  Track,
+} from "../../types.ts";
 import { shuffle } from "./shuffle.ts";
 
 type PlayFrom = (tracks: Track[], index: number) => void;
@@ -129,7 +135,7 @@ function Library({
       <div id="browse" hidden={Boolean(search.data ?? search.error)}>
         <h1>Albums</h1>
         {library.error && <p role="alert">{library.error}</p>}
-        <div id="albums">
+        <div id="albums" className="album-grid">
           {library.data?.albums.map((album) => (
             <AlbumCard key={album.id} album={album} />
           ))}
@@ -160,7 +166,10 @@ function AlbumPage({
         <>
           <h1 id="album-title">{album.title}</h1>
           <p id="album-artist">
-            {[album.artist, album.year].filter(Boolean).join(" · ")}
+            <a href={`#/artist/${encodeURIComponent(album.artist)}`}>
+              {album.artist}
+            </a>
+            {album.year && ` · ${album.year}`}
           </p>
           <button
             id="shuffle"
@@ -181,9 +190,50 @@ function AlbumPage({
   );
 }
 
+// `name` is still URL-encoded, as it was in the hash
+function ArtistPage({ name }: { name: string }) {
+  const { data, error } = useJSON<ArtistDetails>(`/api/artists/${name}`);
+  // Extra, so if it fails the page is just the albums
+  const { data: info } = useJSON<ArtistInfo>(`/api/artists/${name}/info`);
+
+  return (
+    <section id="artist">
+      <button id="back" onClick={() => (location.hash = "")}>
+        &larr; All albums
+      </button>
+      {error && <p role="alert">{error}</p>}
+      {data && (
+        <>
+          <header>
+            {info?.image && <img src={info.image} alt="" />}
+            <div>
+              <h1>{data.artist}</h1>
+              {info?.genre && <p className="muted">{info.genre}</p>}
+              {info?.bio && <p id="bio">{info.bio}</p>}
+              {info?.url && (
+                <p className="muted">
+                  <a href={info.url} target="_blank" rel="noreferrer">
+                    More on TheAudioDB
+                  </a>
+                </p>
+              )}
+            </div>
+          </header>
+          <h2>Albums</h2>
+          <div className="album-grid">
+            {data.albums.map((album) => (
+              <AlbumCard key={album.id} album={album} />
+            ))}
+          </div>
+        </>
+      )}
+    </section>
+  );
+}
+
 // The player lives here, above the pages, so music continues between them.
 export default function App() {
-  const albumId = useHash().match(/^#\/album\/(.+)$/)?.[1];
+  const [, page, id] = useHash().match(/^#\/(album|artist)\/(.+)$/) ?? [];
   const audio = useRef<HTMLAudioElement>(null);
   // The tracks we're playing through, and where we are in them
   const [queue, setQueue] = useState<{ tracks: Track[]; index: number }>({
@@ -206,14 +256,15 @@ export default function App() {
       <main>
         {/* Hidden rather than removed, so a search is still there on return */}
         <Library
-          hidden={albumId !== undefined}
+          hidden={page !== undefined}
           playingId={playing?.id}
           playFrom={playFrom}
         />
-        {albumId && (
+        {page === "artist" && <ArtistPage key={id} name={id} />}
+        {page === "album" && (
           <AlbumPage
-            key={albumId}
-            id={albumId}
+            key={id}
+            id={id}
             playingId={playing?.id}
             playFrom={playFrom}
           />

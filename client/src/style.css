@@ -33,7 +33,7 @@ button {
   list-style: none;
 }
 
-#albums {
+.album-grid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
   gap: 1.25rem;
@@ -58,8 +58,37 @@ button {
 }
 
 .album-card span,
+.muted,
 #album-artist {
   color: #aaa;
+}
+.muted a,
+#album-artist a {
+  color: inherit;
+}
+
+#artist header {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1.5rem;
+  margin-top: 1.5rem;
+}
+#artist header img {
+  width: 200px;
+  height: 200px;
+  object-fit: cover;
+  border-radius: 50%;
+}
+#artist header div {
+  flex: 1;
+  min-width: 16rem;
+  max-width: 45rem;
+}
+#artist h1 {
+  margin-top: 0;
+}
+#bio {
+  line-height: 1.5;
 }
 
 #back,
