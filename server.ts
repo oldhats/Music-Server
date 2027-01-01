@@ -1,8 +1,9 @@
 import express from "express";
 import db from "./db.ts";
+import { getArtistInfo } from "./artists.ts";
 import { coversDir, findCover, saveCover } from "./covers.ts";
 import { parseFile, selectCover } from "music-metadata";
-import type { Album, AlbumDetails, Track } from "./types.ts";
+import type { Album, AlbumDetails, ArtistDetails, Track } from "./types.ts";
 
 const app = express();
 app.use(express.static("client/dist")); // the built React app (npm run build)
@@ -68,6 +69,29 @@ app.get("/api/artists", (req, res) => {
     )
     .all();
   res.json(artist);
+});
+
+const albumsBy = (artist: string) =>
+  db
+    .prepare(
+      "SELECT id, title, artist, year FROM albums WHERE artist = ? ORDER BY year, title",
+    )
+    .all(artist) as unknown as Album[];
+
+app.get("/api/artists/:artist", (req, res) => {
+  const { artist } = req.params;
+  const albums = albumsBy(artist);
+  if (!albums.length) return res.status(404).json({ error: "Artist not found" });
+  res.json({ artist, albums } satisfies ArtistDetails);
+});
+
+// Separate from the albums, so they never wait for another website. Only looks
+// up artists in the library, so the server can't be used to query anything else.
+app.get("/api/artists/:artist/info", async (req, res) => {
+  const { artist } = req.params;
+  if (!albumsBy(artist).length)
+    return res.status(404).json({ error: "Artist not found" });
+  res.json(await getArtistInfo(artist));
 });
 
 app.get("/api/search", (req, res) => {

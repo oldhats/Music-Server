@@ -16,3 +16,16 @@ export interface Track {
 export interface AlbumDetails extends Album {
   tracks: Track[];
 }
+
+export interface ArtistDetails {
+  artist: string;
+  albums: Album[];
+}
+
+// From TheAudioDB; null when it has nothing
+export interface ArtistInfo {
+  bio: string | null;
+  genre: string | null;
+  image: string | null;
+  url: string | null;
+}

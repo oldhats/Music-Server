@@ -14,7 +14,7 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 import { DatabaseSync } from "node:sqlite";
 import { parseFile, selectCover, type IPicture } from "music-metadata";
-import type { Track } from "../types.ts";
+import type { Album, Track } from "../types.ts";
 
 // Each test run gets its own empty folder for the DB
 const dataDir = mkdtempSync(path.join(tmpdir(), "music-test-"));
@@ -288,4 +288,14 @@ test("covers are still served when the cache cannot be written", async () => {
   } finally {
     clearCovers();
   }
+});
+
+test("artist page lists their albums, and unknown artists return 404", async () => {
+  const { albums } = await (await fetch(`${BASE}/api/albums`)).json();
+  const name = encodeURIComponent(albums[0].artist);
+  const details = await (await fetch(`${BASE}/api/artists/${name}`)).json();
+  assert.equal(details.artist, albums[0].artist);
+  assert.ok(details.albums.some((a: Album) => a.id === albums[0].id));
+  for (const url of ["/api/artists/nobody", "/api/artists/nobody/info"])
+    assert.equal((await fetch(BASE + url)).status, 404);
 });

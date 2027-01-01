@@ -112,3 +112,25 @@ test("music keeps playing when you leave the album page", async ({ page }) => {
   expect(before).toBeGreaterThan(0.5); // did not restart
   await expect.poll(() => currentTime(page)).toBeGreaterThan(before + 0.5);
 });
+
+test("an album links to its artist, with a bio and their albums", async ({ page }) => {
+  // Made-up info, so the test never depends on TheAudioDB
+  await page.route("**/api/artists/*/info", (route) =>
+    route.fulfill({
+      json: {
+        bio: "A test biography.",
+        genre: "Jazz",
+        image: null,
+        url: null,
+      },
+    }),
+  );
+  await page.goto("/");
+  await page.getByRole("button", { name: "Kelly Latimore" }).click();
+  await page.getByRole("link", { name: "Kelly Latimore" }).click();
+
+  await expect(page.getByRole("heading", { name: "Kelly Latimore" })).toBeVisible();
+  await expect(page.getByText("A test biography.")).toBeVisible();
+  await page.locator("#artist").getByRole("button", { name: "Prelude" }).click();
+  await expect(page.locator("#album-title")).toHaveText("Prelude");
+});
