@@ -1,8 +1,8 @@
 import { readdir, stat } from "node:fs/promises";
 import path from "node:path";
 import { parseFile } from "music-metadata";
-import db from "./db.js";
-import { removeCover } from "./covers.js";
+import db from "./db.ts";
+import { removeCover } from "./covers.ts";
 
 const AUDIO_EXTENSIONS = new Set([
   ".mp3",
@@ -51,7 +51,7 @@ const filePaths = db
       SELECT path, mtime FROM tracks
       `,
   )
-  .all();
+  .all() as { path: string; mtime: number | null }[];
 
 const timeChanged = new Map(filePaths.map((r) => [r.path, r.mtime]));
 
@@ -78,7 +78,7 @@ for (const file of files) {
       common.album ?? `Unkown Album`,
       albumArtist,
       common.year ?? null,
-    );
+    ) as { id: number };
     // The art may have changed, or SQLite may have reused a deleted album's id
     await removeCover(album.id);
     saveTrack.run(
@@ -93,7 +93,7 @@ for (const file of files) {
     );
     saved++;
   } catch (err) {
-    console.warn(`Skipped ${file}: ${err.message}`);
+    console.warn(`Skipped ${file}: ${(err as Error).message}`);
   }
 }
 

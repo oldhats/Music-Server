@@ -1,23 +1,23 @@
-import { test, expect } from "@playwright/test";
+import { test, expect, type Locator, type Page } from "@playwright/test";
 
 // What the page must do, whatever it is built with. The React version has to
 // pass these same tests.
 
-const nowPlaying = (page) => page.locator("#now-playing");
-const results = (page) => page.locator("#results").getByRole("button");
-const currentTime = (page) =>
-  page.locator("audio").evaluate((el) => el.currentTime);
+const nowPlaying = (page: Page) => page.locator("#now-playing");
+const results = (page: Page) => page.locator("#results").getByRole("button");
+const currentTime = (page: Page) =>
+  page.locator("audio").evaluate((el: HTMLAudioElement) => el.currentTime);
 
 // Demo albums have one track each, so search results are our longer queue
-async function searchForSeveral(page) {
+async function searchForSeveral(page: Page) {
   await page.goto("/");
   await page.getByRole("searchbox").fill("e");
   await expect(results(page).nth(1)).toBeVisible();
 }
 
-async function expectPlaying(page, row) {
+async function expectPlaying(page: Page, row: Locator) {
   await expect(row).toHaveAttribute("aria-current", "true");
-  await expect(row).toContainText(await nowPlaying(page).textContent());
+  await expect(row).toContainText((await nowPlaying(page).textContent())!);
 }
 
 test("search shows matches, and clearing it brings the albums back", async ({ page }) => {
@@ -85,7 +85,7 @@ test("when a track ends, the next one starts", async ({ page }) => {
   await expect.poll(() => currentTime(page)).toBeGreaterThan(0);
 
   // Skip to just before the end instead of listening to the whole song
-  await page.locator("audio").evaluate((el) => {
+  await page.locator("audio").evaluate((el: HTMLAudioElement) => {
     el.currentTime = el.duration - 0.5;
   });
   await expectPlaying(page, results(page).nth(1));

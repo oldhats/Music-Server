@@ -1,11 +1,12 @@
 import { test, before, after } from "node:test";
 import assert from "node:assert/strict";
-import { spawn } from "node:child_process";
+import { spawn, type ChildProcess } from "node:child_process";
 import { once } from "node:events";
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { DatabaseSync } from "node:sqlite";
+import type { Track } from "../types.ts";
 
 const dataDir = mkdtempSync(path.join(tmpdir(), "music-search-"));
 const env = {
@@ -14,8 +15,8 @@ const env = {
   COVERS_DIR: path.join(dataDir, "covers"),
   PORT: "3997",
 };
-let server;
-let db;
+let server: ChildProcess;
+let db: DatabaseSync;
 
 // [title, artist]; ids are 1, 2, 3...
 const TRACKS = [
@@ -47,8 +48,8 @@ before(
     `);
     TRACKS.forEach(([title, artist], i) => addTrack(i + 1, title, artist));
 
-    server = spawn(process.execPath, ["server.js"], { env });
-    await once(server.stdout, "data"); // wait for 'Music server running...'
+    server = spawn(process.execPath, ["server.ts"], { env });
+    await once(server.stdout!, "data"); // wait for 'Music server running...'
   },
   { timeout: 10_000 },
 );
@@ -60,19 +61,19 @@ after(async () => {
   rmSync(dataDir, { recursive: true, force: true });
 });
 
-function addTrack(id, title, artist) {
+function addTrack(id: number, title: string, artist: string) {
   db.prepare(
     `INSERT INTO tracks (id, path, title, artist, album_id, genre)
      VALUES (?, ?, ?, ?, 1, 'Test')`,
   ).run(id, `/music/${id}.mp3`, title, artist);
 }
 
-async function search(q) {
+async function search(q: string) {
   const res = await fetch(
     `http://localhost:${env.PORT}/api/search?q=${encodeURIComponent(q)}`,
   );
   assert.equal(res.status, 200, `searching for ${JSON.stringify(q)}`);
-  return (await res.json()).map((t) => t.title);
+  return (await res.json()).map((t: Track) => t.title);
 }
 
 // Fails if the index and the tracks table disagree in any way
@@ -89,7 +90,7 @@ test("a library from before the index existed gets indexed on startup", async ()
 test("search is answered from the index, not by reading every track", async () => {
   // Take one track out of the index but leave it in the tracks table
   const [title, artist] = TRACKS[0];
-  const change = (sql) => db.prepare(sql).run(1, title, artist);
+  const change = (sql: string) => db.prepare(sql).run(1, title, artist);
   change(
     "INSERT INTO tracks_fts (tracks_fts, rowid, title, artist) VALUES ('delete', ?, ?, ?)",
   );

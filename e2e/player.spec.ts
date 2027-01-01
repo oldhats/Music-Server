@@ -8,7 +8,7 @@ test("open an album, press play, and the music moves", async ({ page }) => {
   await expect(page.locator("#album-title")).toHaveText("Prelude");
 
   const audio = page.locator("audio");
-  const currentTime = () => audio.evaluate((el) => el.currentTime);
+  const currentTime = () => audio.evaluate((el: HTMLAudioElement) => el.currentTime);
   expect(await currentTime()).toBe(0);
 
   // In this app, clicking a track is "play"

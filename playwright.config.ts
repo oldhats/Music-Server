@@ -13,7 +13,7 @@ export default defineConfig({
   // Playwright starts the real app before the tests and stops it afterwards.
   // It gets a fresh throwaway library, so your own library.db is never touched.
   webServer: {
-    command: `node -e "fs.rmSync(process.env.DB_PATH, { force: true })" && node scan.js demo-music && node server.js`,
+    command: `node -e "fs.rmSync(process.env.DB_PATH, { force: true })" && node scan.ts demo-music && node server.ts`,
     url: `http://localhost:${PORT}/api/albums`,
     env: {
       PORT,
