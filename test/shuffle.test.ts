@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { shuffle } from "../public/shuffle.js";
+import { shuffle } from "../client/src/shuffle.ts";
 
 test("shuffle keeps every item, leaves the input alone, and reaches all orderings", () => {
   const input = [1, 2, 3];
